@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Management</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 800px;
+      margin: 40px auto;
+      padding: 0 20px;
+      background-color: #f4f6f8;
+      color: #333;
+    }
+    h1 {
+      text-align: center;
+      color: #1f2937;
+    }
+    .card {
+      background: #fff;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+      margin-bottom: 24px;
+    }
+    form {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    input {
+      flex: 1;
+      min-width: 150px;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+    }
+    button {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      color: #fff;
+      font-weight: bold;
+    }
+    .btn-add { background-color: #10b981; }
+    .btn-edit { background-color: #3b82f6; }
+    .btn-delete { background-color: #ef4444; }
+    .btn-cancel { background-color: #6b7280; display: none; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #fff;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+    }
+    th, td {
+      padding: 12px 15px;
+      text-align: left;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    th {
+      background-color: #1f2937;
+      color: #fff;
+    }
+    .actions {
+      display: flex;
+      gap: 6px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Student Management System</h1>
+
+  <div class="card">
+    <form id="studentForm">
+      <input type="hidden" id="studentId" />
+      <input type="text" id="name" placeholder="Student Name" required />
+      <input type="number" id="age" placeholder="Age" required />
+      <input type="text" id="course" placeholder="Course (e.g. BTech CSE)" required />
+      <button type="submit" class="btn-add" id="submitBtn">Add Student</button>
+      <button type="button" class="btn-cancel" id="cancelBtn" onclick="resetForm()">Cancel</button>
+    </form>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Age</th>
+        <th>Course</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody id="studentTableBody"></tbody>
+  </table>
+
+  <script>
+    const API_URL = '/students';
+    const form = document.getElementById('studentForm');
+    const studentIdInput = document.getElementById('studentId');
+    const nameInput = document.getElementById('name');
+    const ageInput = document.getElementById('age');
+    const courseInput = document.getElementById('course');
+    const submitBtn = document.getElementById('submitBtn');
+    const cancelBtn = document.getElementById('cancelBtn');
+    const tableBody = document.getElementById('studentTableBody');
+
+    // Load all students
+    async function loadStudents() {
+      const res = await fetch(API_URL);
+      const students = await res.json();
+      tableBody.innerHTML = '';
+
+      students.forEach((student) => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td>${student.name}</td>
+          <td>${student.age}</td>
+          <td>${student.course}</td>
+          <td class="actions">
+            <button class="btn-edit" onclick="editStudent('${student._id}', '${student.name}', ${student.age}, '${student.course}')">Edit</button>
+            <button class="btn-delete" onclick="deleteStudent('${student._id}')">Delete</button>
+          </td>
+        `;
+        tableBody.appendChild(row);
+      });
+    }
+
+    // Add or Update student
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = studentIdInput.value;
+      const studentData = {
+        name: nameInput.value,
+        age: Number(ageInput.value),
+        course: courseInput.value,
+      };
+
+      if (id) {
+        await fetch(`${API_URL}/${id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(studentData),
+        });
+      } else {
+        await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(studentData),
+        });
+      }
+
+      resetForm();
+      loadStudents();
+    });
+
+    // Fill form for editing
+    function editStudent(id, name, age, course) {
+      studentIdInput.value = id;
+      nameInput.value = name;
+      ageInput.value = age;
+      courseInput.value = course;
+      submitBtn.textContent = 'Update Student';
+      submitBtn.className = 'btn-edit';
+      cancelBtn.style.display = 'inline-block';
+    }
+
+    // Delete student
+    async function deleteStudent(id) {
+      await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+      loadStudents();
+    }
+
+    // Reset form
+    function resetForm() {
+      form.reset();
+      studentIdInput.value = '';
+      submitBtn.textContent = 'Add Student';
+      submitBtn.className = 'btn-add';
+      cancelBtn.style.display = 'none';
+    }
+
+    loadStudents();
+  </script>
+</body>
+</html>
